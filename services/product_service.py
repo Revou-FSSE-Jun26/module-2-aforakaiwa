@@ -1,5 +1,6 @@
 from datetime import datetime
 
+from sqlalchemy import or_
 from sqlalchemy.exc import IntegrityError
 from utils import db
 from models import Product, Order, order_items
@@ -11,11 +12,20 @@ ACTIVE_ORDER_STATUSES = ("Pending", "Paid", "Shipped", "Return Process")
 class ProductService:
 
     @staticmethod
-    def get_all(page=1, per_page=5):
+    def get_all(page=1, per_page=5, q=""):
         """Returns paginated products (excluding soft-deleted)."""
-        return Product.query.filter_by(deleted_at=None).paginate(
-            page=page, per_page=per_page, error_out=False
-        )
+        query = Product.query.filter_by(deleted_at=None)
+        q = (q or "").strip()
+        if q:
+            like = f"%{q}%"
+            query = query.filter(
+                or_(
+                    Product.product_name.ilike(like),
+                    Product.description.ilike(like),
+                    Product.sku.ilike(like),
+                )
+            )
+        return query.paginate(page=page, per_page=per_page, error_out=False)
 
     @staticmethod
     def get_by_id(product_id):

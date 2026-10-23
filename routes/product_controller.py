@@ -23,14 +23,20 @@ def get_products():
         in: query
         type: integer
         default: 5
+      - name: q
+        in: query
+        type: string
+        required: false
+        description: Case-insensitive search across product name, description, and SKU
     responses:
       200:
         description: Paginated list of products
     """
     page = request.args.get("page", 1, type=int)
     per_page = request.args.get("per_page", 5, type=int)
+    q = request.args.get("q", "", type=str).strip()
 
-    pagination = ProductService.get_all(page=page, per_page=per_page)
+    pagination = ProductService.get_all(page=page, per_page=per_page, q=q)
 
     return jsonify({
         "products": [product.to_dict() for product in pagination.items],
