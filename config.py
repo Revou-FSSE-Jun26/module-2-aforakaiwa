@@ -10,6 +10,22 @@ class Config:
     SQLALCHEMY_DATABASE_URI = os.getenv('DATABASE_URL')
     SQLALCHEMY_TRACK_MODIFICATIONS = False
 
+    # Connection-pool hardening for the Supabase (Supavisor) pooler on Render.
+    # Without these, SQLAlchemy uses an unbounded default pool with no liveness
+    # check, so idle connections dropped by the pooler get handed out dead
+    # (first query -> OperationalError -> HTTP 500), and the pool can exceed the
+    # pooler's client budget (EMAXCONNSESSION). pool_pre_ping discards dead
+    # connections before use; pool_recycle refreshes them before the idle
+    # timeout; the size caps keep total connections per worker small.
+    # NOTE: also point DATABASE_URL at the transaction-mode pooler (port 6543)
+    # in the Render environment for the best behavior under concurrency.
+    SQLALCHEMY_ENGINE_OPTIONS = {
+        "pool_pre_ping": True,
+        "pool_recycle": 280,
+        "pool_size": 5,
+        "max_overflow": 2,
+    }
+
     # Flask's own secret, used for sessions/cookies.
     # No default fallback: the app must fail fast if this is not configured.
     SECRET_KEY = os.environ["SECRET_KEY"]
