@@ -1,4 +1,5 @@
 from flask import Flask
+from flask_cors import CORS
 from flask_jwt_extended import JWTManager
 from flask_migrate import Migrate
 from flasgger import Swagger
@@ -23,6 +24,9 @@ def create_app():
     app.config.from_object(Config)
 
     db.init_app(app)
+    # Enable CORS so the Next.js frontend (a different origin) can call the API
+    # from the browser. Without this, browsers block cross-origin responses.
+    CORS(app, resources={r"/*": {"origins": "*"}}, supports_credentials=True)
     Migrate(app, db)
     JWTManager(app)
     Swagger(app)
