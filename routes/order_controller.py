@@ -1,5 +1,5 @@
 from flask import Blueprint, request, jsonify
-from flask_jwt_extended import get_jwt_identity, jwt_required
+from flask_jwt_extended import get_jwt, get_jwt_identity, jwt_required
 
 from schemas import OrderCreateSchema
 from services.order_service import OrderService
@@ -12,7 +12,8 @@ order_items_bp = Blueprint("order_items", __name__, url_prefix="/orders/<int:ord
 @jwt_required()
 def get_orders():
     """
-    Get all orders for the authenticated user
+    Get orders. Admins see every user's orders (read-only overview);
+    Customers see only their own.
     ---
     tags:
       - Orders
@@ -20,10 +21,14 @@ def get_orders():
       - Bearer: []
     responses:
       200:
-        description: List of user orders
+        description: List of orders
     """
-    user_id = int(get_jwt_identity())
-    orders = OrderService.get_all_by_user(user_id)
+    role = get_jwt().get("role", "Customer")
+    if role == "Admin":
+        orders = OrderService.get_all()
+    else:
+        user_id = int(get_jwt_identity())
+        orders = OrderService.get_all_by_user(user_id)
     return jsonify([order.to_dict() for order in orders])
 
 
@@ -53,7 +58,9 @@ def get_order(order_id):
     order = OrderService.get_by_id(order_id)
     if order is None:
         return jsonify({"error": f"Order {order_id} not found"}), 404
-    if order.user_id != int(get_jwt_identity()):
+    # Admins may view any order; customers only their own.
+    role = get_jwt().get("role", "Customer")
+    if role != "Admin" and order.user_id != int(get_jwt_identity()):
         return jsonify({"error": "You do not have access to this order"}), 403
 
     result, error = OrderService.get_order_with_items(order_id)

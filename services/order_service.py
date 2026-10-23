@@ -16,6 +16,15 @@ class OrderService:
         )
 
     @staticmethod
+    def get_all():
+        """All non-deleted orders across every user (admin overview)."""
+        return (
+            Order.query.filter_by(deleted_at=None)
+            .order_by(Order.ordered_at.desc())
+            .all()
+        )
+
+    @staticmethod
     def get_by_id(order_id):
         order = db.session.get(Order, order_id)
         if order is None or order.deleted_at is not None:
