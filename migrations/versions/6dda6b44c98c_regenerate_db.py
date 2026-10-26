@@ -1,7 +1,7 @@
 """regenerate DB
 
 Revision ID: 6dda6b44c98c
-Revises: e2b71d2ca9af
+Revises: 
 Create Date: 2026-08-20 20:04:52.325729
 
 """
@@ -11,7 +11,7 @@ import sqlalchemy as sa
 
 # revision identifiers, used by Alembic.
 revision = '6dda6b44c98c'
-down_revision = 'e2b71d2ca9af'
+down_revision = None
 branch_labels = None
 depends_on = None
 
